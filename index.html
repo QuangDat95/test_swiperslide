@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panorama Slider 9 Sections</title>
+
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            background: #000;
+        }
+
+        .panorama-slider {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .panorama-slider img {
+            height: 100%;
+            width: auto;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transition: transform 0.8s ease-in-out;
+        }
+
+        /* DOTS */
+        .dots {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            z-index: 10;
+        }
+
+        .dots div {
+            width: 12px;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .dots .active {
+            background: #fff;
+            transform: scale(1.3);
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div class="panorama-slider">
+        <img id="panoImg" src="learnmore_bg_android.jpg">
+        <div class="dots" id="dots"></div>
+    </div>
+
+    <script>
+        const img = document.getElementById("panoImg");
+        const dotsContainer = document.getElementById("dots");
+
+        const PARTS = 9; // số phần ảnh
+        let currentIndex = 0;
+        let imgWidth = 0;
+
+        // tạo dot
+        for (let i = 0; i < PARTS; i++) {
+            const d = document.createElement("div");
+            d.dataset.index = i;
+            d.onclick = () => goToSection(i);
+            dotsContainer.appendChild(d);
+        }
+
+        const dots = dotsContainer.querySelectorAll("div");
+        updateDots();
+
+        img.onload = () => {
+            imgWidth = img.naturalWidth * (window.innerHeight / img.naturalHeight);
+        };
+
+        function goToSection(index) {
+            currentIndex = index;
+            updateDots();
+
+            const maxMove = imgWidth - window.innerWidth;
+            const perStep = maxMove / (PARTS - 1);
+
+            img.style.transition = "transform 0.3s ease-out";
+            img.style.transform = `translateX(${-perStep * index}px)`;
+        }
+
+        function updateDots() {
+            dots.forEach((d, i) => d.classList.toggle("active", i === currentIndex));
+        }
+
+        // =============================
+        // 🚀 THÊM SWIPE GIỐNG SWIPER
+        // =============================
+        let startX = 0;
+        let isDragging = false;
+
+        img.addEventListener("touchstart", (e) => {
+            img.style.transition = "none";
+            startX = e.touches[0].clientX;
+            isDragging = true;
+        });
+
+        img.addEventListener("touchmove", (e) => {
+            if (!isDragging) return;
+
+            const currentX = e.touches[0].clientX;
+            const delta = startX - currentX;
+
+            const maxMove = imgWidth - window.innerWidth;
+            const perStep = maxMove / (PARTS - 1);
+            const basePos = -perStep * currentIndex;
+
+            let newPos = basePos - delta;
+
+            // giới hạn kéo
+            newPos = Math.max(-maxMove, Math.min(0, newPos));
+
+            img.style.transform = `translateX(${newPos}px)`;
+        });
+
+        img.addEventListener("touchend", (e) => {
+            isDragging = false;
+
+            const maxMove = imgWidth - window.innerWidth;
+            const perStep = maxMove / (PARTS - 1);
+
+            // lấy vị trí hiện tại
+            const matrix = new WebKitCSSMatrix(window.getComputedStyle(img).transform);
+            let currentPos = Math.abs(matrix.m41);
+
+            // tìm dot gần nhất
+            let nearest = Math.round(currentPos / perStep);
+
+            goToSection(nearest);
+        });
+    </script>
+
+</body>
+
+</html>
